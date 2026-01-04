@@ -1,0 +1,1101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Mini Arcade: Tetris + Snake + Chess (AI) + 3D Racer</title>
+
+  <!-- ✅ Google AdSense (only once in <head>) -->
+  <script async
+    src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3346774865779509"
+    crossorigin="anonymous"></script>
+
+  <style>
+    :root { color-scheme: dark; }
+    body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; background:#0b0d12; color:#e7e9ee; }
+    header { padding:14px 16px; border-bottom:1px solid #222a36; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+    header h1 { margin:0; font-size:16px; }
+    .tabs { display:flex; gap:8px; flex-wrap:wrap; }
+    .tabs button { cursor:pointer; border:1px solid #2a3444; background:#121828; color:#e7e9ee; padding:8px 10px; border-radius:10px; font-weight:700; }
+    .tabs button.active { border-color:#6aa6ff; box-shadow:0 0 0 2px rgba(106,166,255,.2) inset; }
+    .wrap { padding:16px; display:grid; gap:14px; }
+    .panel { border:1px solid #222a36; background:#0f1422; border-radius:16px; overflow:hidden; }
+    .bar { padding:10px 12px; border-bottom:1px solid #222a36; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; }
+    .bar .left { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+    .bar strong { font-size:14px; }
+    .meta { opacity:.85; font-size:12px; }
+    .content { padding:12px; }
+    .row { display:flex; gap:12px; align-items:flex-start; justify-content:center; flex-wrap:wrap; }
+    .col { display:flex; flex-direction:column; gap:10px; }
+    canvas { display:block; background:#0b0d12; border:1px solid #243047; border-radius:12px; margin:0 auto; }
+    .hud { min-width:260px; border:1px solid #222a36; background:#0b1020; border-radius:12px; padding:10px 12px; }
+    .hud h3 { margin:0 0 8px 0; font-size:13px; opacity:.95; }
+    .stat { display:flex; justify-content:space-between; gap:10px; font-size:12px; margin:6px 0; opacity:.92; }
+    .btn { cursor:pointer; border:1px solid #2a3444; background:#121828; color:#e7e9ee; padding:7px 9px; border-radius:10px; font-weight:800; font-size:12px; }
+    .ok { border-color:#2b6b3c; }
+    .danger { border-color:#6b2b2b; }
+    .hidden { display:none; }
+    select { border:1px solid #2a3444; background:#121828; color:#e7e9ee; padding:7px 9px; border-radius:10px; font-weight:800; font-size:12px; }
+    .notice { font-size:12px; opacity:.85; line-height:1.5; }
+    .kbd { padding:2px 6px; border:1px solid #2a3444; border-radius:6px; background:#121828; font-size:12px; }
+
+    .adWrap { margin: 16px auto 2px; max-width: 1100px; text-align:center; }
+    .adNote { font-size: 11px; opacity: .65; margin-top: 6px; }
+
+    #errBox {
+      max-width:1100px; margin:0 auto;
+      border:1px solid #5b2b2b; background:#1a0e12; color:#ffd7d7;
+      border-radius:12px; padding:10px 12px; display:none;
+      white-space:pre-wrap; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size:12px;
+    }
+  </style>
+</head>
+
+<body tabindex="0">
+<header>
+  <h1>Mini Arcade: Tetris • Snake • Chess (AI) • 3D Racer</h1>
+  <div class="tabs" id="tabs">
+    <button data-tab="tetris" class="active">Tetris</button>
+    <button data-tab="snake">Snake</button>
+    <button data-tab="chess">Chess</button>
+    <button data-tab="racer">3D Racer</button>
+  </div>
+  <div class="meta" id="statusTop">Ready</div>
+</header>
+
+<div class="wrap">
+  <div id="errBox"></div>
+
+  <!-- ✅ Top ad -->
+  <div class="adWrap">
+    <ins class="adsbygoogle"
+      style="display:block"
+      data-ad-client="ca-pub-3346774865779509"
+      data-ad-slot="1111111111"
+      data-ad-format="auto"
+      data-full-width-responsive="true"></ins>
+    <script>try{(adsbygoogle=window.adsbygoogle||[]).push({});}catch(e){}</script>
+    <div class="adNote">Ad</div>
+  </div>
+
+  <!-- TETRIS -->
+  <section class="panel" id="tab-tetris">
+    <div class="bar">
+      <div class="left">
+        <strong>Tetris</strong>
+        <span class="meta">←/→ move • ↑ rotate • ↓ soft • Space hard • P pause</span>
+      </div>
+      <div class="left">
+        <button class="btn ok" id="tStart">Start / Restart</button>
+        <button class="btn" id="tPause">Pause</button>
+      </div>
+    </div>
+    <div class="content">
+      <div class="row">
+        <canvas id="tCanvas" width="320" height="640"></canvas>
+        <div class="col">
+          <div class="hud">
+            <h3>Stats</h3>
+            <div class="stat"><span>Score</span><span id="tScore">0</span></div>
+            <div class="stat"><span>Lines</span><span id="tLines">0</span></div>
+            <div class="stat"><span>Level</span><span id="tLevel">1</span></div>
+            <div class="stat"><span>Status</span><span id="tStatus">Ready</span></div>
+          </div>
+          <div class="hud">
+            <h3>Safari tip</h3>
+            <div class="notice">Click inside the page once so it catches keyboard input.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SNAKE -->
+  <section class="panel hidden" id="tab-snake">
+    <div class="bar">
+      <div class="left">
+        <strong>Snake</strong>
+        <span class="meta">Arrows/WASD • P pause</span>
+      </div>
+      <div class="left">
+        <button class="btn ok" id="sStart">Start / Restart</button>
+        <button class="btn" id="sPause">Pause</button>
+      </div>
+    </div>
+    <div class="content">
+      <div class="row">
+        <canvas id="sCanvas" width="560" height="560"></canvas>
+        <div class="col">
+          <div class="hud">
+            <h3>Stats</h3>
+            <div class="stat"><span>Score</span><span id="sScore">0</span></div>
+            <div class="stat"><span>Status</span><span id="sStatus">Ready</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHESS -->
+  <section class="panel hidden" id="tab-chess">
+    <div class="bar">
+      <div class="left">
+        <strong>Chess</strong>
+        <span class="meta">Click piece then destination • AI optional</span>
+      </div>
+      <div class="left">
+        <button class="btn ok" id="cReset">Reset</button>
+        <button class="btn danger" id="cFlip">Flip</button>
+      </div>
+    </div>
+    <div class="content">
+      <div class="row">
+        <canvas id="cCanvas" width="520" height="520"></canvas>
+        <div class="col">
+          <div class="hud">
+            <h3>Status</h3>
+            <div class="stat"><span>Turn</span><span id="cTurn">White</span></div>
+            <div class="stat"><span>Selected</span><span id="cSel">—</span></div>
+            <div class="stat"><span>Message</span><span id="cMsg">Ready</span></div>
+          </div>
+          <div class="hud">
+            <h3>AI</h3>
+            <div class="stat"><span>AI plays Black</span><button class="btn ok" id="aiToggle">OFF</button></div>
+            <div class="stat">
+              <span>Difficulty</span>
+              <span>
+                <select id="aiDepth">
+                  <option value="1">Easy</option>
+                  <option value="2" selected>Normal</option>
+                  <option value="3">Hard</option>
+                </select>
+              </span>
+            </div>
+            <div class="stat"><span>Hint</span><button class="btn" id="aiHint">Suggest</button></div>
+            <div class="notice">Simplified rules: no castling/en-passant/check.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RACER -->
+  <section class="panel hidden" id="tab-racer">
+    <div class="bar">
+      <div class="left">
+        <strong>3D Racer (real course)</strong>
+        <span class="meta">Click canvas • W/↑ accel • S/↓ brake • A/← left • D/→ right • P pause</span>
+      </div>
+      <div class="left">
+        <button class="btn ok" id="rStart">Start / Restart</button>
+        <button class="btn" id="rPause">Pause</button>
+      </div>
+    </div>
+    <div class="content">
+      <div class="row">
+        <canvas id="rCanvas" width="900" height="520"></canvas>
+        <div class="col">
+          <div class="hud">
+            <h3>HUD</h3>
+            <div class="stat"><span>Speed</span><span id="rSpeed">0</span></div>
+            <div class="stat"><span>Lap</span><span id="rLap">1</span></div>
+            <div class="stat"><span>Status</span><span id="rStatus">Ready</span></div>
+          </div>
+          <div class="hud">
+            <h3>Tip</h3>
+            <div class="notice">If you go off-road, you’ll slow down. Stay between the red/white curbs.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ✅ Bottom ad (non-sticky) -->
+  <div class="adWrap">
+    <ins class="adsbygoogle"
+      style="display:block"
+      data-ad-client="ca-pub-3346774865779509"
+      data-ad-slot="2222222222"
+      data-ad-format="auto"
+      data-full-width-responsive="true"></ins>
+    <script>try{(adsbygoogle=window.adsbygoogle||[]).push({});}catch(e){}</script>
+    <div class="adNote">Ad</div>
+  </div>
+</div>
+
+<!-- ✅ Sticky bottom ad (auto-reserve + close) -->
+<div id="stickyAd" style="position:fixed; bottom:0; left:0; width:100%; background:#0b0d12; z-index:9999; border-top:1px solid #222a36; text-align:center; padding:6px 0 10px;">
+  <div style="max-width:1100px; margin:0 auto; position:relative;">
+    <button id="closeStickyAd" aria-label="Close ad" style="position:absolute; right:10px; top:2px; cursor:pointer; border:1px solid #2a3444; background:#121828; color:#e7e9ee; border-radius:10px; padding:2px 8px; font-weight:900; font-size:14px; line-height:1.3;">✕</button>
+    <ins class="adsbygoogle"
+      style="display:block"
+      data-ad-client="ca-pub-3346774865779509"
+      data-ad-slot="6666666666"
+      data-ad-format="auto"
+      data-full-width-responsive="true"></ins>
+    <script>try{(adsbygoogle=window.adsbygoogle||[]).push({});}catch(e){}</script>
+  </div>
+</div>
+
+<script>
+(() => {
+  // =================== Error console ===================
+  const errBox = document.getElementById("errBox");
+  function showErr(msg){
+    errBox.style.display = "block";
+    errBox.textContent += (errBox.textContent ? "\n" : "") + msg;
+  }
+  window.addEventListener("error", (e)=> showErr("ERROR: " + (e.message || e.error || e)));
+  window.addEventListener("unhandledrejection", (e)=> showErr("PROMISE: " + (e.reason && e.reason.message ? e.reason.message : e.reason)));
+  function safe(fn){ return (...args)=>{ try { return fn(...args); } catch(e){ showErr("ERROR: " + (e?.message||e)); } }; }
+
+  // =================== Tabs ===================
+  const statusTop = document.getElementById("statusTop");
+  const tabs = document.getElementById("tabs");
+  const panels = {
+    tetris: document.getElementById("tab-tetris"),
+    snake: document.getElementById("tab-snake"),
+    chess: document.getElementById("tab-chess"),
+    racer: document.getElementById("tab-racer"),
+  };
+  let ACTIVE_TAB = "tetris";
+  function setTab(k){
+    ACTIVE_TAB = k;
+    for (const key in panels) panels[key].classList.toggle("hidden", key !== k);
+    [...tabs.querySelectorAll("button[data-tab]")].forEach(b => b.classList.toggle("active", b.dataset.tab === k));
+    statusTop.textContent = "Active: " + k;
+  }
+  tabs.addEventListener("click", safe((e)=>{
+    const b = e.target.closest("button[data-tab]");
+    if (!b) return;
+    setTab(b.dataset.tab);
+  }));
+
+  window.addEventListener("keydown", (e)=>{
+    if (["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space"].includes(e.code)) e.preventDefault();
+  }, {passive:false});
+
+  // =================== Helpers ===================
+  function randInt(a,b){ return (Math.random()*(b-a+1)+a)|0; }
+  function clamp(v,a,b){ return Math.max(a, Math.min(b,v)); }
+
+  // =================== TETRIS (stable) ===================
+  const tCanvas = document.getElementById("tCanvas");
+  const tCtx = tCanvas.getContext("2d");
+  const tScoreEl = document.getElementById("tScore");
+  const tLinesEl = document.getElementById("tLines");
+  const tLevelEl = document.getElementById("tLevel");
+  const tStatusEl = document.getElementById("tStatus");
+
+  const pieces = [
+    [[[0,1],[1,1],[2,1],[3,1]], [[2,0],[2,1],[2,2],[2,3]], [[0,2],[1,2],[2,2],[3,2]], [[1,0],[1,1],[1,2],[1,3]]],
+    [[[0,0],[0,1],[1,1],[2,1]], [[1,0],[2,0],[1,1],[1,2]], [[0,1],[1,1],[2,1],[2,2]], [[1,0],[1,1],[0,2],[1,2]]],
+    [[[2,0],[0,1],[1,1],[2,1]], [[1,0],[1,1],[1,2],[2,2]], [[0,1],[1,1],[2,1],[0,2]], [[0,0],[1,0],[1,1],[1,2]]],
+    [[[1,0],[2,0],[1,1],[2,1]], [[1,0],[2,0],[1,1],[2,1]], [[1,0],[2,0],[1,1],[2,1]], [[1,0],[2,0],[1,1],[2,1]]],
+    [[[1,0],[2,0],[0,1],[1,1]], [[1,0],[1,1],[2,1],[2,2]], [[1,1],[2,1],[0,2],[1,2]], [[0,0],[0,1],[1,1],[1,2]]],
+    [[[1,0],[0,1],[1,1],[2,1]], [[1,0],[1,1],[2,1],[1,2]], [[0,1],[1,1],[2,1],[1,2]], [[1,0],[0,1],[1,1],[1,2]]],
+    [[[0,0],[1,0],[1,1],[2,1]], [[2,0],[1,1],[2,1],[1,2]], [[0,1],[1,1],[1,2],[2,2]], [[1,0],[0,1],[1,1],[0,2]]]
+  ];
+  const pColors = ["#6aa6ff","#ff6ad5","#ffd36a","#6aff9c","#ff6a6a","#a56aff","#6affff"];
+
+  const T = { W:10, H:20, cell:32,
+    board: Array.from({length:20}, ()=>Array(10).fill(0)),
+    cur:null, x:0,y:0,rot:0, running:false, paused:false,
+    score:0, lines:0, level:1, tick:700, acc:0
+  };
+  function updHUD(){ tScoreEl.textContent=T.score; tLinesEl.textContent=T.lines; tLevelEl.textContent=T.level; }
+  function spawn(){
+    const id=randInt(1,7);
+    T.cur={id, shape: pieces[id-1]};
+    T.x=3; T.y=0; T.rot=0;
+    if (!canPlace(T.x,T.y,T.rot)){ T.running=false; tStatusEl.textContent="Game Over"; }
+  }
+  function blocksAt(px,py,rot){ return T.cur ? T.cur.shape[rot].map(([x,y])=>[px+x,py+y]) : []; }
+  function canPlace(px,py,rot){
+    for (const [x,y] of blocksAt(px,py,rot)){
+      if (x<0||x>=T.W||y<0||y>=T.H) return false;
+      if (T.board[y][x]) return false;
+    }
+    return true;
+  }
+  function lock(){
+    for (const [x,y] of blocksAt(T.x,T.y,T.rot)) T.board[y][x]=T.cur.id;
+    let cleared=0;
+    for (let y=T.H-1;y>=0;y--){
+      if (T.board[y].every(v=>v!==0)){
+        T.board.splice(y,1);
+        T.board.unshift(Array(T.W).fill(0));
+        cleared++; y++;
+      }
+    }
+    if (cleared){
+      const s=[0,100,300,500,800][cleared]*T.level;
+      T.score+=s; T.lines+=cleared;
+      const nl=1+Math.floor(T.lines/10);
+      if (nl!==T.level){ T.level=nl; T.tick=Math.max(90,700-(T.level-1)*55); }
+      updHUD();
+    }
+    spawn();
+  }
+  function stepDown(){
+    if (!T.running||T.paused) return;
+    if (canPlace(T.x,T.y+1,T.rot)) T.y++; else lock();
+  }
+  function hardDrop(){
+    if (!T.running||T.paused) return;
+    while (canPlace(T.x,T.y+1,T.rot)) T.y++;
+    T.score+=2; updHUD();
+    lock();
+  }
+  function tReset(){
+    T.board=Array.from({length:T.H},()=>Array(T.W).fill(0));
+    T.score=0; T.lines=0; T.level=1; T.tick=700; T.acc=0;
+    T.running=true; T.paused=false; tStatusEl.textContent="Running";
+    spawn(); updHUD();
+  }
+  function tDraw(){
+    tCtx.clearRect(0,0,tCanvas.width,tCanvas.height);
+    tCtx.globalAlpha=0.25; tCtx.strokeStyle="#1e2a3f";
+    for (let x=0;x<=T.W;x++){ tCtx.beginPath(); tCtx.moveTo(x*T.cell,0); tCtx.lineTo(x*T.cell,T.H*T.cell); tCtx.stroke(); }
+    for (let y=0;y<=T.H;y++){ tCtx.beginPath(); tCtx.moveTo(0,y*T.cell); tCtx.lineTo(T.W*T.cell,y*T.cell); tCtx.stroke(); }
+    tCtx.globalAlpha=1;
+
+    for (let y=0;y<T.H;y++) for (let x=0;x<T.W;x++){
+      const v=T.board[y][x]; if (!v) continue;
+      tCtx.fillStyle=pColors[v-1];
+      tCtx.fillRect(x*T.cell+2,y*T.cell+2,T.cell-4,T.cell-4);
+    }
+    if (T.cur){
+      tCtx.fillStyle=pColors[T.cur.id-1];
+      for (const [x,y] of blocksAt(T.x,T.y,T.rot)){
+        tCtx.fillRect(x*T.cell+2,y*T.cell+2,T.cell-4,T.cell-4);
+      }
+    }
+    if (!T.running){
+      tCtx.fillStyle="rgba(0,0,0,.6)"; tCtx.fillRect(0,0,tCanvas.width,tCanvas.height);
+      tCtx.fillStyle="#fff"; tCtx.font="bold 30px system-ui"; tCtx.textAlign="center";
+      tCtx.fillText("GAME OVER", tCanvas.width/2, tCanvas.height/2);
+    } else if (T.paused){
+      tCtx.fillStyle="rgba(0,0,0,.5)"; tCtx.fillRect(0,0,tCanvas.width,tCanvas.height);
+      tCtx.fillStyle="#fff"; tCtx.font="bold 28px system-ui"; tCtx.textAlign="center";
+      tCtx.fillText("PAUSED", tCanvas.width/2, tCanvas.height/2);
+    }
+  }
+  let tLast=performance.now();
+  function tLoop(ts){
+    const dt=ts-tLast; tLast=ts;
+    if (T.running&&!T.paused){
+      T.acc+=dt;
+      while (T.acc>=T.tick){ T.acc-=T.tick; stepDown(); }
+    }
+    tDraw();
+    requestAnimationFrame(tLoop);
+  }
+  requestAnimationFrame(tLoop);
+
+  document.getElementById("tStart").addEventListener("click", safe(tReset));
+  document.getElementById("tPause").addEventListener("click", safe(()=>{ T.paused=!T.paused; tStatusEl.textContent=T.paused?"Paused":(T.running?"Running":"Game Over"); }));
+
+  // =================== SNAKE ===================
+  const sCanvas = document.getElementById("sCanvas");
+  const sCtx = sCanvas.getContext("2d");
+  const sScoreEl = document.getElementById("sScore");
+  const sStatusEl = document.getElementById("sStatus");
+
+  const S = { N:28, cell:20, snake:[], dir:{x:1,y:0}, next:{x:1,y:0}, food:{x:10,y:10}, running:false, paused:false, score:0, acc:0, stepMs:110 };
+  function sPlaceFood(){
+    while(true){
+      const x=randInt(0,S.N-1), y=randInt(0,S.N-1);
+      if (!S.snake.some(p=>p.x===x&&p.y===y)){ S.food={x,y}; return; }
+    }
+  }
+  function sReset(){
+    S.snake=[{x:5,y:10},{x:4,y:10},{x:3,y:10}];
+    S.dir={x:1,y:0}; S.next={x:1,y:0};
+    S.score=0; S.running=true; S.paused=false; S.stepMs=110; S.acc=0;
+    sScoreEl.textContent="0"; sStatusEl.textContent="Running";
+    sPlaceFood();
+  }
+  function sSetDir(dx,dy){ if (S.dir.x===-dx && S.dir.y===-dy) return; S.next={x:dx,y:dy}; }
+  function sGameOver(){ S.running=false; sStatusEl.textContent="Game Over"; }
+  function sStep(){
+    if (!S.running||S.paused) return;
+    S.dir=S.next;
+    const h=S.snake[0];
+    const nx=h.x+S.dir.x, ny=h.y+S.dir.y;
+    if (nx<0||ny<0||nx>=S.N||ny>=S.N) return sGameOver();
+    if (S.snake.some((p,i)=>i>0&&p.x===nx&&p.y===ny)) return sGameOver();
+    S.snake.unshift({x:nx,y:ny});
+    if (nx===S.food.x && ny===S.food.y){
+      S.score++; sScoreEl.textContent=String(S.score);
+      S.stepMs=Math.max(60,110 - Math.floor(S.score/3)*4);
+      sPlaceFood();
+    } else S.snake.pop();
+  }
+  function sDraw(){
+    const cell=S.cell;
+    sCtx.clearRect(0,0,sCanvas.width,sCanvas.height);
+    sCtx.globalAlpha=0.2; sCtx.strokeStyle="#22314c";
+    for (let i=0;i<=S.N;i++){
+      sCtx.beginPath(); sCtx.moveTo(i*cell,0); sCtx.lineTo(i*cell,S.N*cell); sCtx.stroke();
+      sCtx.beginPath(); sCtx.moveTo(0,i*cell); sCtx.lineTo(S.N*cell,i*cell); sCtx.stroke();
+    }
+    sCtx.globalAlpha=1;
+    sCtx.fillStyle="#ff4b4b";
+    sCtx.fillRect(S.food.x*cell+3,S.food.y*cell+3,cell-6,cell-6);
+    for (let i=0;i<S.snake.length;i++){
+      const p=S.snake[i];
+      sCtx.fillStyle=(i===0)?"#6aa6ff":"#6aff9c";
+      sCtx.fillRect(p.x*cell+2,p.y*cell+2,cell-4,cell-4);
+    }
+  }
+  let sLast=performance.now();
+  function sLoop(ts){
+    const dt=ts-sLast; sLast=ts;
+    S.acc+=dt;
+    while (S.acc>=S.stepMs){ S.acc-=S.stepMs; sStep(); }
+    sDraw();
+    requestAnimationFrame(sLoop);
+  }
+  requestAnimationFrame(sLoop);
+  document.getElementById("sStart").addEventListener("click", safe(sReset));
+  document.getElementById("sPause").addEventListener("click", safe(()=>{ S.paused=!S.paused; sStatusEl.textContent=S.paused?"Paused":(S.running?"Running":"Game Over"); }));
+
+  // =================== CHESS (AI) — unicode pieces (Safari-safe) ===================
+  const cCanvas = document.getElementById("cCanvas");
+  const cCtx = cCanvas.getContext("2d");
+  const cTurnEl = document.getElementById("cTurn");
+  const cSelEl = document.getElementById("cSel");
+  const cMsgEl = document.getElementById("cMsg");
+  const aiToggle = document.getElementById("aiToggle");
+  const aiDepth = document.getElementById("aiDepth");
+  const aiHint  = document.getElementById("aiHint");
+  const C = { flip:false, turn:"w", board:[], sel:null, legal:[], aiOn:false, aiColor:"b", thinking:false };
+  const PV = {P:100,N:320,B:330,R:500,Q:900,K:20000};
+
+  function cReset(){
+    C.turn="w"; C.sel=null; C.legal=[]; C.thinking=false;
+    C.board=[
+      ["bR","bN","bB","bQ","bK","bB","bN","bR"],
+      ["bP","bP","bP","bP","bP","bP","bP","bP"],
+      ["..","..","..","..","..","..","..",".."],
+      ["..","..","..","..","..","..","..",".."],
+      ["..","..","..","..","..","..","..",".."],
+      ["..","..","..","..","..","..","..",".."],
+      ["wP","wP","wP","wP","wP","wP","wP","wP"],
+      ["wR","wN","wB","wQ","wK","wB","wN","wR"],
+    ];
+    cTurnEl.textContent="White"; cSelEl.textContent="—"; cMsgEl.textContent="Ready";
+  }
+  function inB(x,y){ return x>=0&&y>=0&&x<8&&y<8; }
+  function genFrom(board,x,y){
+    const p=board[y][x]; if (p==="..") return [];
+    const me=p[0], t=p[1], moves=[];
+    const at=(xx,yy)=>board[yy][xx];
+    const friend=(xx,yy)=>at(xx,yy)!==".."&&at(xx,yy)[0]===me;
+    const enemy =(xx,yy)=>at(xx,yy)!==".."&&at(xx,yy)[0]!==me;
+    const empty =(xx,yy)=>at(xx,yy)==="..";
+    const ray=(dx,dy)=>{
+      let nx=x+dx, ny=y+dy;
+      while(inB(nx,ny)){
+        if (friend(nx,ny)) break;
+        moves.push({x:nx,y:ny});
+        if (enemy(nx,ny)) break;
+        nx+=dx; ny+=dy;
+      }
+    };
+    if (t==="P"){
+      const dir=(me==="w")?-1:1, start=(me==="w")?6:1;
+      if (inB(x,y+dir)&&empty(x,y+dir)){
+        moves.push({x,y:y+dir});
+        if (y===start&&empty(x,y+2*dir)) moves.push({x,y:y+2*dir});
+      }
+      for (const dx of [-1,1]){
+        const nx=x+dx, ny=y+dir;
+        if (inB(nx,ny)&&enemy(nx,ny)) moves.push({x:nx,y:ny});
+      }
+    } else if (t==="N"){
+      const d=[[1,2],[2,1],[2,-1],[1,-2],[-1,-2],[-2,-1],[-2,1],[-1,2]];
+      for (const [dx,dy] of d){
+        const nx=x+dx, ny=y+dy;
+        if (inB(nx,ny) && !friend(nx,ny)) moves.push({x:nx,y:ny});
+      }
+    } else if (t==="B"){ ray(1,1); ray(-1,1); ray(1,-1); ray(-1,-1); }
+    else if (t==="R"){ ray(1,0); ray(-1,0); ray(0,1); ray(0,-1); }
+    else if (t==="Q"){ ray(1,0); ray(-1,0); ray(0,1); ray(0,-1); ray(1,1); ray(-1,1); ray(1,-1); ray(-1,-1); }
+    else if (t==="K"){
+      for (let dx=-1;dx<=1;dx++) for (let dy=-1;dy<=1;dy++){
+        if (!dx&&!dy) continue;
+        const nx=x+dx, ny=y+dy;
+        if (inB(nx,ny)&&!friend(nx,ny)) moves.push({x:nx,y:ny});
+      }
+    }
+    return moves;
+  }
+  function apply(board,mv){
+    const from=board[mv.fy][mv.fx];
+    const cap =board[mv.ty][mv.tx];
+    board[mv.ty][mv.tx]=from;
+    board[mv.fy][mv.fx]="..";
+    let promo=null;
+    if (from[1]==="P" && ((from[0]==="w"&&mv.ty===0)||(from[0]==="b"&&mv.ty===7))){
+      promo=from; board[mv.ty][mv.tx]=from[0]+"Q";
+    }
+    return {cap,promo};
+  }
+  function undo(board,mv,info){
+    const moved=board[mv.ty][mv.tx];
+    board[mv.fy][mv.fx]=info.promo?info.promo:moved;
+    board[mv.ty][mv.tx]=info.cap;
+  }
+  function evalBoard(board){
+    let s=0;
+    for (let y=0;y<8;y++) for (let x=0;x<8;x++){
+      const p=board[y][x]; if (p==="..") continue;
+      const v=PV[p[1]]||0;
+      s += (p[0]==="w") ? v : -v;
+    }
+    return s;
+  }
+  function allMoves(board,side){
+    const out=[];
+    for (let y=0;y<8;y++) for (let x=0;x<8;x++){
+      const p=board[y][x]; if (p===".."||p[0]!==side) continue;
+      for (const m of genFrom(board,x,y)) out.push({fx:x,fy:y,tx:m.x,ty:m.y});
+    }
+    return out;
+  }
+  function minimax(board,depth,alpha,beta,side){
+    if (depth===0) return {score:evalBoard(board),best:null};
+    const ms=allMoves(board,side);
+    if (!ms.length) return {score:evalBoard(board),best:null};
+    const isMax=(side==="w");
+    let best=null;
+    if (isMax){
+      let val=-Infinity;
+      for (const mv of ms){
+        const info=apply(board,mv);
+        const r=minimax(board,depth-1,alpha,beta,"b");
+        undo(board,mv,info);
+        if (r.score>val){ val=r.score; best=mv; }
+        alpha=Math.max(alpha,val);
+        if (beta<=alpha) break;
+      }
+      return {score:val,best};
+    } else {
+      let val=Infinity;
+      for (const mv of ms){
+        const info=apply(board,mv);
+        const r=minimax(board,depth-1,alpha,beta,"w");
+        undo(board,mv,info);
+        if (r.score<val){ val=r.score; best=mv; }
+        beta=Math.min(beta,val);
+        if (beta<=alpha) break;
+      }
+      return {score:val,best};
+    }
+  }
+  function doAiMove(){
+    if (!C.aiOn || C.turn!==C.aiColor || C.thinking) return;
+    C.thinking=true; cMsgEl.textContent="AI thinking…";
+    setTimeout(safe(()=>{
+      const d=+aiDepth.value||2;
+      const r=minimax(C.board,d,-Infinity,Infinity,C.turn);
+      if (!r.best){ cMsgEl.textContent="AI no move."; C.thinking=false; return; }
+      apply(C.board,r.best);
+      C.turn=(C.turn==="w")?"b":"w";
+      cTurnEl.textContent=(C.turn==="w")?"White":"Black";
+      C.sel=null; C.legal=[]; cSelEl.textContent="—";
+      cMsgEl.textContent="AI moved.";
+      C.thinking=false;
+    }),10);
+  }
+  function clickToBoard(ev){
+    const rect=cCanvas.getBoundingClientRect();
+    const sx=cCanvas.width/rect.width, sy=cCanvas.height/rect.height;
+    const mx=(ev.clientX-rect.left)*sx, my=(ev.clientY-rect.top)*sy;
+    const pad=20, size=Math.min(cCanvas.width,cCanvas.height)-pad*2, sq=size/8;
+    let bx=Math.floor((mx-pad)/sq), by=Math.floor((my-pad)/sq);
+    if (bx<0||by<0||bx>=8||by>=8) return null;
+    if (C.flip){ bx=7-bx; by=7-by; }
+    return {x:bx,y:by};
+  }
+  function cSelect(x,y){
+    const p=C.board[y][x];
+    if (p==="..") return;
+    if (p[0]!==C.turn){ cMsgEl.textContent="Not your turn."; return; }
+    C.sel={x,y}; C.legal=genFrom(C.board,x,y);
+    cSelEl.textContent=p+" @"+("abcdefgh"[x])+(8-y);
+    cMsgEl.textContent="Select destination.";
+  }
+  function cTryMove(x,y){
+    if (!C.sel) return;
+    if (!C.legal.some(m=>m.x===x&&m.y===y)){ cMsgEl.textContent="Illegal."; return; }
+    apply(C.board,{fx:C.sel.x,fy:C.sel.y,tx:x,ty:y});
+    C.turn=(C.turn==="w")?"b":"w";
+    cTurnEl.textContent=(C.turn==="w")?"White":"Black";
+    C.sel=null; C.legal=[]; cSelEl.textContent="—"; cMsgEl.textContent="Moved.";
+    doAiMove();
+  }
+  function drawChess(){
+    const pad=20, size=Math.min(cCanvas.width,cCanvas.height)-pad*2, sq=size/8;
+    cCtx.clearRect(0,0,cCanvas.width,cCanvas.height);
+    for (let y=0;y<8;y++) for (let x=0;x<8;x++){
+      const rx=C.flip?7-x:x, ry=C.flip?7-y:y;
+      cCtx.fillStyle=((x+y)%2===0)?"#d7dbe7":"#3a4663";
+      cCtx.fillRect(pad+rx*sq,pad+ry*sq,sq,sq);
+    }
+    if (C.legal.length){
+      cCtx.globalAlpha=0.25; cCtx.fillStyle="#6aff9c";
+      for (const m of C.legal){
+        const rx=C.flip?7-m.x:m.x, ry=C.flip?7-m.y:m.y;
+        cCtx.fillRect(pad+rx*sq,pad+ry*sq,sq,sq);
+      }
+      cCtx.globalAlpha=1;
+    }
+    if (C.sel){
+      cCtx.globalAlpha=0.30; cCtx.fillStyle="#ffd36a";
+      const rx=C.flip?7-C.sel.x:C.sel.x, ry=C.flip?7-C.sel.y:C.sel.y;
+      cCtx.fillRect(pad+rx*sq,pad+ry*sq,sq,sq);
+      cCtx.globalAlpha=1;
+    }
+    const glyph={
+      wK:"♔",wQ:"♕",wR:"♖",wB:"♗",wN:"♘",wP:"♙",
+      bK:"♚",bQ:"♛",bR:"♜",bB:"♝",bN:"♞",bP:"♟"
+    };
+    cCtx.textAlign="center"; cCtx.textBaseline="middle";
+    cCtx.font=`bold ${Math.floor(sq*0.75)}px system-ui`;
+    for (let y=0;y<8;y++) for (let x=0;x<8;x++){
+      const p=C.board[y][x]; if (p==="..") continue;
+      const rx=C.flip?7-x:x, ry=C.flip?7-y:y;
+      const cx=pad+rx*sq+sq/2, cy=pad+ry*sq+sq/2+2;
+      const g=glyph[p]||p;
+      cCtx.fillStyle=(p[0]==="w")?"#f4f6ff":"#121418";
+      cCtx.strokeStyle=(p[0]==="w")?"#111":"#e7e9ee";
+      cCtx.lineWidth=4;
+      cCtx.strokeText(g,cx,cy);
+      cCtx.fillText(g,cx,cy);
+    }
+    cCtx.strokeStyle="#1d2740"; cCtx.lineWidth=3;
+    cCtx.strokeRect(pad-1,pad-1,size+2,size+2);
+    requestAnimationFrame(drawChess);
+  }
+  cCanvas.addEventListener("click", safe((ev)=>{
+    const pos=clickToBoard(ev); if (!pos) return;
+    if (C.aiOn && C.turn===C.aiColor){ cMsgEl.textContent="AI to move…"; return; }
+    const p=C.board[pos.y][pos.x];
+    if (!C.sel){
+      if (p==="..") return;
+      cSelect(pos.x,pos.y);
+    } else {
+      if (p!==".." && p[0]===C.turn){ cSelect(pos.x,pos.y); return; }
+      cTryMove(pos.x,pos.y);
+    }
+  }));
+  document.getElementById("cReset").addEventListener("click", safe(cReset));
+  document.getElementById("cFlip").addEventListener("click", safe(()=>{ C.flip=!C.flip; }));
+  aiToggle.addEventListener("click", safe(()=>{
+    C.aiOn=!C.aiOn;
+    aiToggle.textContent=C.aiOn?"ON":"OFF";
+    cMsgEl.textContent=C.aiOn?"AI enabled (Black).":"AI disabled.";
+    doAiMove();
+  }));
+  aiHint.addEventListener("click", safe(()=>{
+    const d=+aiDepth.value||2;
+    const r=minimax(C.board,d,-Infinity,Infinity,C.turn);
+    if (!r.best){ cMsgEl.textContent="No hint."; return; }
+    const mv=r.best;
+    cMsgEl.textContent=`Hint: ${"abcdefgh"[mv.fx]}${8-mv.fy} → ${"abcdefgh"[mv.tx]}${8-mv.ty}`;
+  }));
+
+  // =================== REAL PSEUDO-3D RACER ===================
+  const rCanvas = document.getElementById("rCanvas");
+  const rCtx = rCanvas.getContext("2d");
+  const rSpeedEl = document.getElementById("rSpeed");
+  const rLapEl = document.getElementById("rLap");
+  const rStatusEl = document.getElementById("rStatus");
+
+  // crisp on retina
+  function setupRacerCanvas(){
+    const cssW = 900, cssH = 520;
+    rCanvas.style.width = cssW + "px";
+    rCanvas.style.height = cssH + "px";
+    const dpr = Math.max(1, Math.floor(window.devicePixelRatio || 1));
+    rCanvas.width = cssW * dpr;
+    rCanvas.height = cssH * dpr;
+    rCtx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  setupRacerCanvas();
+  window.addEventListener("resize", setupRacerCanvas);
+
+  rCanvas.tabIndex = 0;
+  rCanvas.addEventListener("pointerdown", ()=> rCanvas.focus());
+
+  const R = {
+    running:false, paused:false,
+    keys:{l:false,r:false,u:false,d:false},
+    // world
+    segments: [],
+    segLength: 200,
+    roadWidth: 2000,
+    cameraHeight: 1000,
+    drawDistance: 240,
+    fov: 90,
+    // player
+    pos: 0,     // z position along track
+    speed: 0,
+    maxSpeed: 9000,
+    accel: 6500,
+    brake: 9500,
+    decel: 3000,
+    offRoadDecel: 12000,
+    offRoadLimit: 5500,
+    playerX: 0, // -2..2
+    lap: 1,
+    trackLength: 1
+  };
+
+  function addSegment(curve, y){
+    const n = R.segments.length;
+    R.segments.push({
+      index: n,
+      p1: { world:{x:0,y:y,z:n*R.segLength}, camera:{}, screen:{} },
+      p2: { world:{x:0,y:y,z:(n+1)*R.segLength}, camera:{}, screen:{} },
+      curve: curve,
+      color: (Math.floor(n/3)%2===0)
+        ? { road:"#2b3244", grass:"#1d5b30", rumble:"#d44" }
+        : { road:"#272e3f", grass:"#226a36", rumble:"#eee" }
+    });
+  }
+
+  function easeIn(a,b,p){ return a + (b-a)*Math.pow(p,2); }
+  function easeInOut(a,b,p){ return a + (b-a)*((-Math.cos(p*Math.PI)/2)+0.5); }
+
+  function addRoad(enter, hold, leave, curve, hill){
+    const startY = R.segments.length===0 ? 0 : R.segments[R.segments.length-1].p2.world.y;
+    const endY = startY + hill*R.segLength;
+    const total = enter+hold+leave;
+
+    for (let n=0;n<enter;n++){
+      addSegment(easeIn(0,curve,n/enter), easeInOut(startY,endY,n/total));
+    }
+    for (let n=0;n<hold;n++){
+      addSegment(curve, easeInOut(startY,endY,(enter+n)/total));
+    }
+    for (let n=0;n<leave;n++){
+      addSegment(easeInOut(curve,0,n/leave), easeInOut(startY,endY,(enter+hold+n)/total));
+    }
+  }
+
+  function buildTrack(){
+    R.segments.length = 0;
+    addRoad(50, 80, 50, 0,   0);     // start straight
+    addRoad(60, 60, 60,  1.2, 0.2);  // right curve + slight hill
+    addRoad(40, 60, 40,  0,   -0.3); // downhill straight
+    addRoad(60, 70, 60, -1.6, 0.4);  // left curve + hill
+    addRoad(40, 80, 40,  0.6, 0);    // gentle right
+    addRoad(80, 120, 80, 0,   0.1);  // long straight
+    addRoad(60, 60, 60, -1.1, -0.2); // left curve downhill
+    addRoad(60, 70, 60,  1.8, 0.25); // hard right uphill
+    addRoad(40, 60, 40,  0,   -0.35);// downhill
+    addRoad(70, 90, 70, -0.8, 0.1);  // bend
+    addRoad(120, 160, 120, 0, 0);    // finish straight
+
+    R.trackLength = R.segments.length * R.segLength;
+  }
+
+  function resetRacer(){
+    buildTrack();
+    R.running=true; R.paused=false;
+    R.pos=0; R.speed=0; R.playerX=0; R.lap=1;
+    rStatusEl.textContent="Running";
+  }
+
+  function findSegment(z){
+    return R.segments[Math.floor(z / R.segLength) % R.segments.length];
+  }
+
+  function project(p, cameraX, cameraY, cameraZ){
+    const w = 900, h = 520;
+    const depth = 1 / (p.camera.z);
+    p.screen.x = Math.round((w/2) + (depth * p.camera.x * w/2));
+    p.screen.y = Math.round((h/2) - (depth * p.camera.y * h/2));
+    p.screen.w = Math.round(depth * R.roadWidth * w/2);
+  }
+
+  function drawQuad(ctx, color, x1, y1, w1, x2, y2, w2){
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(x1 - w1, y1);
+    ctx.lineTo(x2 - w2, y2);
+    ctx.lineTo(x2 + w2, y2);
+    ctx.lineTo(x1 + w1, y1);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function updateRacer(dt){
+    if (!R.running || R.paused) return;
+
+    const accel = R.keys.u ? R.accel : 0;
+    const brake = R.keys.d ? R.brake : 0;
+
+    if (accel > 0) R.speed += accel * dt;
+    else if (brake > 0) R.speed -= brake * dt;
+    else R.speed -= R.decel * dt;
+
+    R.speed = clamp(R.speed, 0, R.maxSpeed);
+
+    // steering strength increases with speed (feels better)
+    const steer = (R.keys.l ? -1 : 0) + (R.keys.r ? 1 : 0);
+    const steerStrength = (R.speed / R.maxSpeed) * 2.2 + 0.6;
+
+    const seg = findSegment(R.pos);
+    // curve pushes you outward
+    R.playerX += steer * steerStrength * dt;
+    R.playerX -= seg.curve * (R.speed / R.maxSpeed) * 0.9 * dt;
+
+    // off-road
+    if (Math.abs(R.playerX) > 1.15){
+      R.speed -= R.offRoadDecel * dt;
+      if (R.speed < R.offRoadLimit) R.speed = Math.max(0, R.speed);
+      rStatusEl.textContent="Off-road!";
+    } else {
+      rStatusEl.textContent="Running";
+    }
+
+    // move forward
+    R.pos += R.speed * dt;
+    if (R.pos >= R.trackLength){
+      R.pos -= R.trackLength;
+      R.lap++;
+      rLapEl.textContent = String(R.lap);
+    }
+
+    rSpeedEl.textContent = String(Math.round((R.speed / R.maxSpeed) * 220));
+  }
+
+  function renderRacer(){
+    const w = 900, h = 520;
+    rCtx.clearRect(0,0,w,h);
+
+    // sky + horizon
+    rCtx.fillStyle="#62a7e6";
+    rCtx.fillRect(0,0,w,h*0.55);
+
+    rCtx.fillStyle="#17341f";
+    rCtx.fillRect(0,h*0.55,w,h*0.45);
+
+    const baseSeg = findSegment(R.pos);
+    let baseIndex = baseSeg.index;
+
+    let maxY = h;
+    let x = 0;
+    let dx = 0;
+
+    const cameraZ = R.pos;
+    const cameraX = R.playerX * R.roadWidth;
+    const cameraY = R.cameraHeight;
+
+    for (let n=0;n<R.drawDistance;n++){
+      const seg = R.segments[(baseIndex + n) % R.segments.length];
+      seg.looped = seg.index < baseIndex;
+      const z1 = seg.p1.world.z;
+      const z2 = seg.p2.world.z;
+
+      const z1w = z1 - cameraZ + (seg.looped ? R.trackLength : 0);
+      const z2w = z2 - cameraZ + (seg.looped ? R.trackLength : 0);
+
+      seg.p1.camera.x = (x - cameraX);
+      seg.p1.camera.y = (seg.p1.world.y - cameraY);
+      seg.p1.camera.z = z1w;
+
+      seg.p2.camera.x = (x + dx - cameraX);
+      seg.p2.camera.y = (seg.p2.world.y - cameraY);
+      seg.p2.camera.z = z2w;
+
+      x += dx;
+      dx += seg.curve;
+
+      if (seg.p1.camera.z <= 0 || seg.p2.camera.z <= 0) continue;
+
+      project(seg.p1, cameraX, cameraY, cameraZ);
+      project(seg.p2, cameraX, cameraY, cameraZ);
+
+      if (seg.p2.screen.y >= maxY) continue;
+
+      // grass
+      rCtx.fillStyle = seg.color.grass;
+      rCtx.fillRect(0, seg.p2.screen.y, w, maxY - seg.p2.screen.y);
+
+      // rumble strips (slightly wider than road)
+      drawQuad(rCtx, seg.color.rumble,
+        seg.p1.screen.x, seg.p1.screen.y, seg.p1.screen.w*1.08,
+        seg.p2.screen.x, seg.p2.screen.y, seg.p2.screen.w*1.08
+      );
+
+      // road
+      drawQuad(rCtx, seg.color.road,
+        seg.p1.screen.x, seg.p1.screen.y, seg.p1.screen.w,
+        seg.p2.screen.x, seg.p2.screen.y, seg.p2.screen.w
+      );
+
+      // center line
+      if ((seg.index % 6) < 3){
+        drawQuad(rCtx, "rgba(240,245,255,0.85)",
+          seg.p1.screen.x, seg.p1.screen.y, seg.p1.screen.w*0.02,
+          seg.p2.screen.x, seg.p2.screen.y, seg.p2.screen.w*0.02
+        );
+      }
+
+      maxY = seg.p2.screen.y;
+    }
+
+    // draw car (low poly) at bottom center
+    const carY = h*0.84;
+    const carX = w/2 + (R.playerX * (w*0.22));
+    const carW = 70, carH = 46;
+
+    rCtx.save();
+    rCtx.translate(carX, carY);
+
+    // shadow
+    rCtx.fillStyle="rgba(0,0,0,0.35)";
+    rCtx.beginPath(); rCtx.ellipse(0, 18, 40, 16, 0, 0, Math.PI*2); rCtx.fill();
+
+    // body
+    rCtx.fillStyle="#7bb6ff";
+    rCtx.beginPath();
+    rCtx.moveTo(-carW*0.55, 12);
+    rCtx.lineTo(-carW*0.35, -10);
+    rCtx.lineTo(carW*0.35, -10);
+    rCtx.lineTo(carW*0.55, 12);
+    rCtx.closePath();
+    rCtx.fill();
+
+    // cabin
+    rCtx.fillStyle="#141a2b";
+    rCtx.beginPath();
+    rCtx.moveTo(-18, -8);
+    rCtx.lineTo(-8, -28);
+    rCtx.lineTo(16, -28);
+    rCtx.lineTo(28, -8);
+    rCtx.closePath();
+    rCtx.fill();
+
+    // wheels
+    rCtx.fillStyle="#0b0d12";
+    rCtx.fillRect(-carW*0.52, 10, 18, 12);
+    rCtx.fillRect(carW*0.34, 10, 18, 12);
+
+    rCtx.restore();
+
+    if (!R.running){
+      rCtx.fillStyle="rgba(0,0,0,.55)"; rCtx.fillRect(0,0,w,h);
+      rCtx.fillStyle="#fff"; rCtx.font="bold 28px system-ui"; rCtx.textAlign="center";
+      rCtx.fillText("Press Start / Restart", w/2, h/2);
+    }
+    if (R.paused){
+      rCtx.fillStyle="rgba(0,0,0,.45)"; rCtx.fillRect(0,0,w,h);
+      rCtx.fillStyle="#fff"; rCtx.font="bold 28px system-ui"; rCtx.textAlign="center";
+      rCtx.fillText("PAUSED", w/2, h/2);
+    }
+  }
+
+  document.getElementById("rStart").addEventListener("click", safe(resetRacer));
+  document.getElementById("rPause").addEventListener("click", safe(()=>{ R.paused=!R.paused; rStatusEl.textContent=R.paused?"Paused":"Running"; }));
+
+  // main loop for racer
+  let rLast=performance.now();
+  function racerLoop(ts){
+    const dt = Math.min(0.04, (ts - rLast) / 1000);
+    rLast = ts;
+    if (ACTIVE_TAB === "racer"){
+      updateRacer(dt);
+      renderRacer();
+    }
+    requestAnimationFrame(racerLoop);
+  }
+  requestAnimationFrame(racerLoop);
+
+  // =================== Controls ===================
+  window.addEventListener("keydown", safe((e)=>{
+    if (e.code==="KeyP"){
+      if (ACTIVE_TAB==="tetris"){ T.paused=!T.paused; tStatusEl.textContent=T.paused?"Paused":(T.running?"Running":"Game Over"); }
+      if (ACTIVE_TAB==="snake"){ S.paused=!S.paused; sStatusEl.textContent=S.paused?"Paused":(S.running?"Running":"Game Over"); }
+      if (ACTIVE_TAB==="racer"){ R.paused=!R.paused; rStatusEl.textContent=R.paused?"Paused":"Running"; }
+      return;
+    }
+
+    if (ACTIVE_TAB==="tetris"){
+      if (!T.running||T.paused) return;
+      if (e.code==="ArrowLeft"){ if (canPlace(T.x-1,T.y,T.rot)) T.x--; }
+      else if (e.code==="ArrowRight"){ if (canPlace(T.x+1,T.y,T.rot)) T.x++; }
+      else if (e.code==="ArrowDown"){ if (canPlace(T.x,T.y+1,T.rot)){ T.y++; T.score+=1; updHUD(); } }
+      else if (e.code==="ArrowUp"){
+        const nr=(T.rot+1)%4;
+        const kicks=[[0,0],[-1,0],[1,0],[-2,0],[2,0]];
+        for (const [kx,ky] of kicks){
+          if (canPlace(T.x+kx,T.y+ky,nr)){ T.x+=kx; T.y+=ky; T.rot=nr; break; }
+        }
+      } else if (e.code==="Space"){ hardDrop(); }
+      return;
+    }
+
+    if (ACTIVE_TAB==="snake"){
+      if (e.code==="ArrowUp"||e.code==="KeyW") sSetDir(0,-1);
+      if (e.code==="ArrowDown"||e.code==="KeyS") sSetDir(0,1);
+      if (e.code==="ArrowLeft"||e.code==="KeyA") sSetDir(-1,0);
+      if (e.code==="ArrowRight"||e.code==="KeyD") sSetDir(1,0);
+      return;
+    }
+
+    if (ACTIVE_TAB==="racer"){
+      if (e.code==="ArrowLeft"||e.code==="KeyA") R.keys.l=true;
+      if (e.code==="ArrowRight"||e.code==="KeyD") R.keys.r=true;
+      if (e.code==="ArrowUp"||e.code==="KeyW") R.keys.u=true;
+      if (e.code==="ArrowDown"||e.code==="KeyS") R.keys.d=true;
+      return;
+    }
+  }), true);
+
+  window.addEventListener("keyup", safe((e)=>{
+    if (ACTIVE_TAB==="racer"){
+      if (e.code==="ArrowLeft"||e.code==="KeyA") R.keys.l=false;
+      if (e.code==="ArrowRight"||e.code==="KeyD") R.keys.r=false;
+      if (e.code==="ArrowUp"||e.code==="KeyW") R.keys.u=false;
+      if (e.code==="ArrowDown"||e.code==="KeyS") R.keys.d=false;
+    }
+  }), true);
+
+  // =================== Sticky ad spacing ===================
+  const sticky = document.getElementById("stickyAd");
+  const closeSticky = document.getElementById("closeStickyAd");
+  function reserveStickySpace(){
+    const h = sticky.getBoundingClientRect().height || 0;
+    document.body.style.paddingBottom = h ? (h+10)+"px" : "0px";
+  }
+  reserveStickySpace();
+  setTimeout(reserveStickySpace, 300);
+  setTimeout(reserveStickySpace, 1200);
+  window.addEventListener("resize", reserveStickySpace);
+  closeSticky.addEventListener("click", safe(()=>{
+    sticky.style.display="none";
+    document.body.style.paddingBottom="0px";
+  }));
+
+  // =================== Boot ===================
+  cReset();
+  drawChess();
+  tReset();
+  sReset(); // optional; makes snake visible immediately when switching tabs
+  resetRacer(); // optional; makes racer work instantly
+
+  setTab("tetris");
+})();
+</script>
+
+<!-- NOTE: Replace placeholder data-ad-slot values with your real slot IDs. -->
+</body>
+</html>
